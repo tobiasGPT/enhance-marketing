@@ -299,6 +299,13 @@ svg { display: block; }
   .brand span { font-size: .8125rem; }
 }
 
+/* With WebGL the hero is pinned: scrolling settles the mark, then opens it. */
+.has-3d .hero-track { height: calc(var(--hero-h, 100svh) + 190vh); background: #000; }
+.has-3d .hero { position: sticky; top: var(--stick, 0px); min-height: 100svh; }
+.has-3d .hero-ui { min-height: 100svh; grid-template-rows: auto 1fr auto auto; }
+@media (min-width: 900px) { .has-3d .markslot { width: clamp(240px, min(34vw, 50svh), 560px); } }
+@media (max-width: 899px) { .has-3d .hero-ui { grid-template-rows: auto auto 1fr auto auto; } .has-3d .markslot { align-self: center; } }
+
 /* ───────── Sections ───────── */
 .section { padding: clamp(72px, 10vw, 150px) 0; }
 .wrap { padding: 0 var(--gutter); }
@@ -385,6 +392,10 @@ svg { display: block; }
   border-radius: 0 0 0 33.2% / 0 0 0 100%;
   clip-path: polygon(0 0, 100% 0, 83% 100%, 0 100%);
 }
+#mech { display: none; }
+.has-mech .stage { position: relative; height: clamp(280px, 40vw, 560px); }
+.has-mech .shape { display: none; }
+.has-mech #mech { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .svc-list { display: grid; }
 .svc {
   display: grid;
@@ -473,6 +484,7 @@ svg { display: block; }
   </defs>
 </svg>
 
+<div class="hero-track" id="top">
 <header class="hero on-black">
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="hero-ui">
@@ -521,8 +533,9 @@ svg { display: block; }
     </div>
   </div>
 </header>
+</div>
 
-<main id="top">
+<main>
 
   <section class="section on-white" id="tilnaerming">
     <div class="wrap">
@@ -595,7 +608,7 @@ svg { display: block; }
         <h2 class="display" data-en="Three things. Not thirty.">Tre ting. Ikke tretti.</h2>
       </div>
       <div class="services">
-        <div class="stage" aria-hidden="true"><div class="shape" id="shape" data-shape="q"></div></div>
+        <div class="stage" aria-hidden="true"><div class="shape" id="shape" data-shape="q"></div><canvas id="mech"></canvas></div>
         <div class="svc-list">
           <button type="button" class="svc" data-shape="q" aria-pressed="true">
             <strong class="display" data-en="Film and content">Film og innhold</strong>
@@ -681,10 +694,12 @@ svg { display: block; }
 
   /* ───── Services: morph the shape ───── */
   const shape = document.getElementById('shape');
+  let mech = null;   // set once the 3D mechanisms are ready
   const svcs = [...document.querySelectorAll('.svc')];
   function pick(btn) {
     svcs.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
     shape.dataset.shape = btn.dataset.shape;
+    if (mech) mech.show(btn.dataset.shape);
   }
   svcs.forEach(btn => {
     btn.addEventListener('click', () => pick(btn));
@@ -695,6 +710,8 @@ svg { display: block; }
   /* ───── Hero: the quantity ⟷ quality field ─────
      Drawn in 3D with three.js when WebGL is available, in flat 2D otherwise. */
   const hero = document.querySelector('.hero');
+  const track = document.querySelector('.hero-track');
+  const ui = document.querySelector('.hero-ui');
   let canvas = document.getElementById('field');
   const slot = document.getElementById('markslot');
   const dial = document.getElementById('dial');
@@ -714,13 +731,16 @@ svg { display: block; }
     W: 0, H: 0, dpr: 1, mark: { x: 0, y: 0, cx: 0, cy: 0, u: 1 }, extras: [], keepers: [],
     q: reduce ? 1 : 0, target: 1, intro: !reduce, time: 0,
     px: 0, py: 0, tx: 0, ty: 0, inside: false,
-    spinX: 0, spinY: 0, vX: 0, vY: 0, dragging: false
+    spinX: 0, spinY: 0, vX: 0, vY: 0, dragging: false,
+    p: 0, pinned: false      // how far the pinned hero has been scrolled, 0 to 1
   };
 
   function build() {
     const r = hero.getBoundingClientRect();
     S.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    S.W = r.width; S.H = r.height;
+    S.W = r.width; S.H = r.height; S.vh = window.innerHeight;
+    hero.style.setProperty('--stick', Math.min(0, S.vh - S.H) + 'px');
+    track.style.setProperty('--hero-h', S.H + 'px');
     const s = slot.getBoundingClientRect();
     const u = Math.min(s.width / 4.05, s.height / 3.76);
     const x = s.left - r.left + (s.width - 4.05 * u) / 2, y = s.top - r.top + (s.height - 3.76 * u) / 2;
@@ -819,16 +839,85 @@ svg { display: block; }
     };
   }
 
+  /* The machine inside the mark. Built by 3d/build_e.py, about 200 KB.
+     The page works without it: the mark then stays a set of plain slabs. */
+  async function loadModel() {
+    let buf = await fetch('assets/e.bin').then(r => { if (!r.ok) throw new Error('e.bin ' + r.status); return r.arrayBuffer(); });
+    const magic = new Uint8Array(buf, 0, 2);
+    if (magic[0] === 0x1f && magic[1] === 0x8b)
+      buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const len = new DataView(buf).getUint32(0, true);
+    const parts = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
+    let at = 4 + len;
+    const undelta = n => { const a = new Int16Array(buf, at, n); at += n * 2; for (let i = 1; i < n; i++) a[i] += a[i - 1]; return a; };
+    for (const p of parts) {
+      p.geo = p.s.map(([mat, nv, ni]) => {
+        const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 3);
+        for (let c = 0; c < 3; c++) { const a = undelta(nv); for (let i = 0; i < nv; i++) pos[i * 3 + c] = a[i] / 8000; }
+        const idx = new Uint16Array(undelta(ni));
+        for (let c = 0; c < 3; c++) { const a = new Int8Array(buf, at, nv); at += nv; for (let i = 0; i < nv; i++) nor[i * 3 + c] = a[i]; }
+        at += at % 2;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+        g.setIndex(new THREE.BufferAttribute(idx, 1));
+        return [mat, g];
+      });
+    }
+    return parts;
+  }
+
+  // Studio light, baked once per renderer into reflections, plus the five finishes.
+  function finishes(renderer, strength) {
+    const T = THREE, studio = new T.Scene();
+    studio.background = new T.Color(.2, .2, .2);
+    for (const [x, y, z, w, h, e] of [[-5, 5, 6, 5, 3, 7], [7, 1, 1, 1.2, 9, 9], [-7, 0, -2, 1, 9, 8], [0, 7, -2, 9, 2, 9], [3, -4, 8, 4, 2, 2.5], [6, 2, 7, 3, 5, 3.5], [-7, -1, 4, 2, 6, 3]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(e, e, e), side: T.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
+    }
+    const gen = new T.PMREMGenerator(renderer), envMap = gen.fromScene(studio, .02).texture;
+    gen.dispose();
+    const make = (c, roughness, metalness, more) => new T.MeshStandardMaterial(Object.assign({ color: new T.Color(c, c, c), roughness, metalness, envMap, envMapIntensity: strength }, more));
+    return {
+      cover: make(.86, .38, 0, { emissive: new T.Color(1, 1, 1) }),
+      white: make(.86, .38, 0), black: make(.02, .36, 0), rubber: make(.012, .75, 0),
+      steel: make(.4, .3, 1), dark: make(.1, .3, 1),
+      glass: make(1, .02, 0, { transparent: true, opacity: .16, depthWrite: false, envMapIntensity: 2 })
+    };
+  }
+  function lights(scene) {
+    const key = new THREE.DirectionalLight(0xffffff, .62), rim = new THREE.DirectionalLight(0xffffff, .5);
+    key.position.set(-3, 4, 8); rim.position.set(5, 4, -5);
+    scene.add(key, rim);
+  }
+  // One moving part: `rest` is where it sits when closed, relative to its parent.
+  function makePart(p, mats, cx, cy) {
+    const o = new THREE.Group();
+    for (const [mat, g] of p.geo) o.add(new THREE.Mesh(g, mat === 'white' && p.n.endsWith('_front') ? mats.cover : mats[mat]));
+    o.position.set(p.o[0] - cx, p.o[1] - cy, p.o[2]);
+    return { o, p, shell: /_(front|body|back)$/.test(p.n) };
+  }
+  // Covers leave first, the insides follow.
+  function pose(part, open, run, reach) {
+    const { o, p } = part, wait = .28 * (1 - Math.min(1, Math.abs(p.ex) / 2.5));
+    o.position.z = p.ex * reach * smooth(wait, 1, open);
+    if (p.spin) o.rotation.z = run * p.spin * .9;
+    if (p.turn) o.rotation.z = -open * Math.PI * 1.5 * p.turn;
+    if (p.pulse) o.position.z += Math.pow(Math.max(0, Math.sin(run * 6.5)), 6) * .035 * open;
+  }
+
   /* 3D renderer: the same shapes as solid slabs. Faces stay pure white, edges are grey. */
   function make3D(cv) {
     const T = window.THREE;
     const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
     renderer.setClearColor(0x000000, 1);
+    renderer.outputEncoding = T.sRGBEncoding;
     const scene = new T.Scene();
+    lights(scene);
     const camera = new T.PerspectiveCamera();
     const DIST = 1500, NEAR = 20, FAR = 6000, CAP = 640;
     const face = new T.MeshBasicMaterial({ color: 0xffffff });
-    const edge = new T.MeshBasicMaterial({ color: 0x7d7d7d });
+    const edge = new T.MeshBasicMaterial({ color: new T.Color(0x7d7d7d).convertSRGBToLinear() });
 
     function slab(type, depth, segments) {
       const s = new T.Shape();
@@ -847,10 +936,12 @@ svg { display: block; }
 
     const fine = { q: slab('q', .34, 40), h: slab('h', .34, 56), b: slab('b', .34, 40) };
     const pieces = MARK.map(([type]) => {
-      const m = new T.Mesh(fine[type], [face, edge]);
+      const m = new T.Group();
+      m.add(new T.Mesh(fine[type], [face, edge]));
       scene.add(m);
       return m;
     });
+    let parts = null, mats = null, run = 0;
     const crowd = {};
     for (const type of ['q', 'h', 'b']) {
       const im = new T.InstancedMesh(slab(type, .42, 10), [face, edge], CAP);
@@ -864,25 +955,49 @@ svg { display: block; }
     const v = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3();
     const qMark = new T.Quaternion(), qLoose = new T.Quaternion();
     const eMark = new T.Euler(0, 0, 0, 'YXZ'), eLoose = new T.Euler();
+    const qOpen = new T.Quaternion(), eOpen = new T.Euler();
+
+    // Off-axis camera: one world unit is one CSS pixel at z = 0, and the vanishing
+    // point sits on the mark, so the mark looks dead flat when it faces the viewer.
+    function aim(cx, cy) {
+      const k = NEAR / DIST;
+      camera.projectionMatrix.makePerspective(-cx * k, (S.W - cx) * k, cy * k, -(S.H - cy) * k, NEAR, FAR);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      camera.position.set(cx, -cy, DIST);
+      camera.updateMatrixWorld(true);
+    }
     let amt = 0;
 
     return {
       alive: true,
       resize() {
-        const { W, H, mark } = S;
         renderer.setPixelRatio(S.dpr);
-        renderer.setSize(W, H, false);
-        // Off-axis camera: one world unit is one CSS pixel at z = 0, and the vanishing
-        // point sits on the mark, so the mark looks dead flat when it faces the viewer.
-        const k = NEAR / DIST;
-        camera.projectionMatrix.makePerspective(-mark.cx * k, (W - mark.cx) * k, mark.cy * k, -(H - mark.cy) * k, NEAR, FAR);
-        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-        camera.position.set(mark.cx, -mark.cy, DIST);
-        camera.updateMatrixWorld(true);
+        renderer.setSize(S.W, S.H, false);
+      },
+      // Swap the plain slabs for the real thing.
+      install(model) {
+        mats = finishes(renderer, .42);
+        parts = model.map(p => {
+          const [type, mx, my] = MARK[p.b];
+          const part = makePart(p, mats, mx + SIZE[type][0] / 2 - 2.025, 1.38 - my);
+          pieces[p.b].add(part.o);
+          return part;
+        });
+        pieces.forEach(g => g.remove(g.children[0]));
       },
       draw(dt) {
-        const { W, H, mark, q, time } = S, mess = 1 - q;
+        const { W, H, q, time, p: sp } = S, mess = 1 - q;
         let visible = 6;
+
+        // Scrolling carries the mark from its slot to the middle of the screen and opens it.
+        const move = smooth(.02, .4, sp), open = smooth(.14, .8, sp), rest = S.mark;
+        const big = Math.min(W * .9 / 6.9, S.vh * .86 / 5.9);
+        const mark = {
+          cx: rest.cx + (W / 2 - rest.cx) * move,
+          cy: rest.cy + (H - S.vh * .54 - rest.cy) * move,
+          u: rest.u + (big - rest.u) * move
+        };
+        aim(mark.cx, mark.cy);
 
         if (mess > .001) {
           const used = { q: 0, h: 0, b: 0 };
@@ -919,12 +1034,13 @@ svg { display: block; }
         const ry = nx * .6 * amt + Math.sin(time * .5) * .11 * idle + S.spinY;
         const rx = ny * .38 * amt + Math.cos(time * .37) * .05 * idle + S.spinX;
         qMark.setFromEuler(eMark.set(rx, ry, 0, 'YXZ'));
-        const lift = Math.min(1, Math.abs(rx) + Math.abs(ry));
+        qMark.multiply(qOpen.setFromEuler(eOpen.set(.25 * open, .88 * open, 0)));
+        const lift = Math.min(1, Math.abs(rx) + Math.abs(ry)) * (1 - open);
 
         S.keepers.forEach((p, i) => {
           const k = smooth(.3 + i * .03, .85 + i * .03, q);
           const [w, h] = SIZE[p.type];
-          v.set((p.mx + w / 2 - 2.025) * mark.u, -(p.my + h / 2 - 1.88) * mark.u, ZROW[i] * mark.u * .38 * lift).applyQuaternion(qMark);
+          v.set((p.mx + w / 2 - 2.025) * mark.u, -(p.my + h / 2 - 1.88) * mark.u, (ZROW[i] * .38 * lift - .3 * open) * mark.u).applyQuaternion(qMark);
           to.set(mark.cx + v.x, -mark.cy + v.y, v.z);
           from.set(
             p.x * W + Math.sin(time * .9 + p.ph) * 10 * (1 - k),
@@ -938,10 +1054,90 @@ svg { display: block; }
           m.scale.setScalar(p.s + (mark.u - p.s) * k);
         });
 
+        if (parts) {
+          run += dt * smooth(0, .3, open);
+          mats.cover.emissiveIntensity = 1 - smooth(0, .35, open);
+          for (const part of parts) {
+            part.o.visible = part.shell || open > 0;
+            pose(part, open, run, 1);
+          }
+        }
+
         renderer.render(scene, camera);
         return visible;
       }
     };
+  }
+
+  /* Services: each one is run by its own part of the machine. */
+  function makeMech(model) {
+    const T = THREE, cv = document.getElementById('mech');
+    const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    renderer.outputEncoding = T.sRGBEncoding;
+    const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, .5, 60), mats = finishes(renderer, .4);
+    mats.cover.emissiveIntensity = 0;
+    lights(scene);
+    const by = {};
+    model.forEach(p => { by[p.n] = p; });
+    const LENS = ['mount', 'glassrear', 'iris', 'barrel', 'glassmid', 'glassfront'];
+    // names, centre of the group, optional downward shift for the lens
+    const RIGS = {
+      q: { names: ['1b_body', '1b_chassis', 'reel0', 'reel1', 'sprocket', 'film', 'gate', ...LENS], c: [.42, .93], fit: 3.45 },
+      h: { names: ['3h_body', '3h_chassis', 'magnet', 'basket', 'cone', 'grille', 'tweeter0', 'tweeter1'], c: [.015, 0], fit: 2.8 },
+      b: { names: ['4q_body', '4q_chassis', 'fanframe', 'fan', '5b_body', '5b_chassis', 'board', 'heatsink'], c: [0, -1.38], fit: 3.8 }
+    };
+    for (const key in RIGS) {
+      const rig = RIGS[key];
+      rig.g = new T.Group(); rig.amt = 0;
+      rig.parts = rig.names.map(n => {
+        const lens = key === 'q' && LENS.includes(n);
+        const part = makePart(by[n], mats, rig.c[0], rig.c[1] - (lens ? 1.5 : 0));
+        rig.g.add(part.o);
+        return part;
+      });
+      scene.add(rig.g);
+    }
+    let current = shape.dataset.shape, w = 0, h = 0, seen = false, going = false, prev = 0, time = 0, tx = 0, lean = 0;
+    function size() {
+      const b = cv.getBoundingClientRect();
+      if (!b.width) return;
+      w = b.width; h = b.height;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    function tick(now) {
+      const dt = Math.min(.05, (now - prev) / 1000 || 0);
+      prev = now;
+      if (!reduce) time += dt;
+      lean += (tx - lean) * (1 - Math.exp(-dt * 5));
+      let moving = false;
+      for (const key in RIGS) {
+        const rig = RIGS[key], goal = key === current ? 1 : 0;
+        // The old one closes and leaves before the new one opens.
+        const clear = goal === 0 || Object.keys(RIGS).every(k => k === key || RIGS[k].amt < .12);
+        if (reduce) rig.amt = goal;
+        else if (clear) rig.amt += (goal - rig.amt) * (1 - Math.exp(-dt * (goal ? 3.6 : 11)));
+        if (Math.abs(goal - rig.amt) > .002) moving = true;
+        rig.g.visible = rig.amt > .02;
+        if (!rig.g.visible) continue;
+        rig.g.scale.setScalar(smooth(0, .4, rig.amt) * 4 / rig.fit);
+        rig.g.rotation.set(.24, .72 + lean * .35 + (reduce ? 0 : Math.sin(time * .4) * .08), 0);
+        for (const part of rig.parts) pose(part, smooth(.15, 1, rig.amt), time, .62);
+      }
+      const d = 10.4 * Math.max(1, 1.12 / camera.aspect);
+      camera.position.set(-.12, 0, d); camera.lookAt(-.12, 0, 0);
+      renderer.render(scene, camera);
+      going = seen && (!reduce || moving);
+      if (going) requestAnimationFrame(tick);
+    }
+    const start = () => { if (!going && seen) { going = true; prev = performance.now(); requestAnimationFrame(tick); } };
+    document.documentElement.classList.add('has-mech');
+    size();
+    new ResizeObserver(() => { size(); start(); }).observe(cv);
+    new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; start(); }).observe(cv);
+    document.getElementById('tjenester').addEventListener('pointermove', e => { if (!reduce && e.pointerType === 'mouse') tx = e.clientX / innerWidth * 2 - 1; });
+    return { show(key) { current = key; start(); } };
   }
 
   let R = null;
@@ -951,7 +1147,14 @@ svg { display: block; }
   }
   if (!R) R = make2D(canvas);
   if (!R) { document.documentElement.classList.remove('js'); return; }
-  if (R.alive && !reduce) document.documentElement.classList.add('has-3d');
+  if (R.alive && !reduce) { document.documentElement.classList.add('has-3d'); S.pinned = true; }
+  if (R.alive) {
+    loadModel().then(model => {
+      R.install(model);
+      kick();
+      try { mech = makeMech(model); } catch (e) { document.documentElement.classList.remove('has-mech'); }
+    }).catch(e => console.warn('3D model unavailable, keeping the plain mark.', e));
+  }
 
   let last = 0, running = false, onscreen = true, shownCount = -1, shownWdth = -1;
 
@@ -962,8 +1165,16 @@ svg { display: block; }
       S.q = S.target; S.px = S.py = 0;
     } else {
       S.time += dt;
-      S.q += (S.target - S.q) * (1 - Math.exp(-dt * (S.intro ? 2.4 : 7)));
-      if (Math.abs(S.target - S.q) < .0008) { S.q = S.target; S.intro = false; }
+      const goal = S.pinned ? clamp((Math.min(0, S.vh - S.H) - track.getBoundingClientRect().top) / Math.max(1, track.offsetHeight - S.H), 0, 1) : 0;
+      S.p += (goal - S.p) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(goal - S.p) < .0005) S.p = goal;
+      const shown = 1 - smooth(.02, .2, S.p);
+      ui.style.opacity = shown;
+      ui.style.visibility = shown < .02 ? 'hidden' : '';
+      if (S.p > .02) S.intro = false;
+      const want = Math.max(S.target, smooth(0, .16, S.p));   // scrolling always ends in quality
+      S.q += (want - S.q) * (1 - Math.exp(-dt * (S.intro ? 2.4 : 7)));
+      if (Math.abs(want - S.q) < .0008) { S.q = want; S.intro = false; }
       S.px += (S.tx - S.px) * (1 - Math.exp(-dt * 6));
       S.py += (S.ty - S.py) * (1 - Math.exp(-dt * 6));
       if (!S.dragging) {
@@ -1032,6 +1243,7 @@ svg { display: block; }
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => { onscreen = entries[0].isIntersecting; if (onscreen) kick(); }).observe(hero);
   }
+  window.addEventListener('resize', () => { if (window.innerHeight !== S.vh) { build(); kick(); } });
   const ro = new ResizeObserver(() => { build(); R.draw(0); kick(); });
   ro.observe(hero);
   ro.observe(slot);
