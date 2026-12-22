@@ -5,6 +5,19 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Enhance Marketing</title>
+<meta name="description" content="Enhance Marketing er et lite byrå fra Sunnmøre og Oslo. Vi lager færre ting, og vi lager dem skikkelig.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Enhance Marketing">
+<meta property="og:title" content="Kvalitet over kvantitet.">
+<meta property="og:description" content="Et lite byrå fra Sunnmøre og Oslo. Vi lager færre ting, og vi lager dem skikkelig.">
+<meta property="og:locale" content="nb_NO">
+<!-- These two need the full address: change them when the site moves to its own domain. -->
+<meta property="og:url" content="https://tobiasgpt.github.io/enhance-marketing/">
+<meta property="og:image" content="https://tobiasgpt.github.io/enhance-marketing/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Enhance-logoen som en maskin, med lokkene av">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20480%20480%22%3E%3Crect%20width%3D%22480%22%20height%3D%22480%22%20rx%3D%2262%22%20fill%3D%22black%22%2F%3E%3Cg%20fill%3D%22white%22%20transform%3D%22translate%2837%2052%29%22%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M0%200H100V100A100%20100%200%200%201%200%200Z%22%2F%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M104%200H405L354%20100H204A100%20100%200%200%201%20104%200Z%22%2F%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M0%20138H100V238A100%20100%200%200%201%200%20138Z%22%2F%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M104%20138H304A100%20100%200%200%201%20104%20138Z%22%2F%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M0%20276H100V376A100%20100%200%200%201%200%20276Z%22%2F%3E%20%20%20%20%20%20%3Cpath%20d%3D%22M104%20276H405L354%20376H204A100%20100%200%200%201%20104%20276Z%22%2F%3E%20%20%20%20%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
 /* vietnamese */
@@ -215,7 +228,22 @@ svg { display: block; }
   padding: 6px 8px;
   cursor: pointer;
 }
-.lang button[aria-pressed="true"] { border-color: #fff; }
+.lang button[aria-pressed="true"], .sound[aria-pressed="true"] { border-color: #fff; }
+.sound {
+  font-family: var(--mono);
+  font-size: .6875rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #fff;
+  background: none;
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.nav .sound { margin-right: calc(-1 * clamp(8px, 1.6vw, 24px)); }
+.foot .sound { margin: -7px 0; }
+.beats { display: none; }
 
 .intro { grid-column: 1; align-self: start; max-width: 31ch; display: grid; gap: 18px; }
 .intro p:first-child { font-size: clamp(1.0625rem, 1.5vw, 1.3125rem); line-height: 1.38; }
@@ -300,7 +328,21 @@ svg { display: block; }
 }
 
 /* With WebGL the hero is pinned: scrolling settles the mark, then opens it. */
-.has-3d .hero-track { height: calc(var(--hero-h, 100svh) + 190vh); background: #000; }
+.has-3d .hero-track { height: calc(var(--hero-h, 100svh) + 230vh); background: #000; }
+.has-3d .beats {
+  position: absolute;
+  z-index: 1;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: clamp(24px, 5svh, 52px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px var(--gutter);
+  font-size: clamp(1.25rem, 2.3vw, 2.25rem);
+  pointer-events: none;
+}
+.beats span { opacity: 0; }
+@media (max-width: 760px) { .has-3d .beats { grid-template-columns: minmax(0, 1fr); } }
 .has-3d .hero { position: sticky; top: var(--stick, 0px); min-height: 100svh; }
 .has-3d .hero-ui { min-height: 100svh; grid-template-rows: auto 1fr auto auto; }
 @media (min-width: 900px) { .has-3d .markslot { width: clamp(240px, min(34vw, 50svh), 560px); } }
@@ -417,7 +459,18 @@ svg { display: block; }
 .svc[aria-pressed="true"] { color: var(--fg); }
 @media (max-width: 760px) { .services { grid-template-columns: minmax(0, 1fr); } }
 
-/* Contact */
+/* Contact: the machine closes again as the page ends */
+#closing { display: none; }
+.contact-stage { width: 100%; display: grid; }
+.has-closing .contact { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.has-closing .contact-stage { position: relative; aspect-ratio: 1; }
+.has-closing .contact-mark { display: none; }
+.has-closing #kontakt { overflow-x: clip; }
+.has-closing #closing { display: block; position: absolute; left: -12%; top: -12%; width: 124%; height: 124%; }
+@media (max-width: 760px) {
+  .has-closing .contact { grid-template-columns: minmax(0, 1fr); }
+  .has-closing #closing { left: 0; top: 0; width: 100%; height: 100%; }
+}
 .contact { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 48px var(--gutter); align-items: end; }
 .contact h2 { font-size: clamp(2rem, 5.6vw, 5.25rem); max-width: 15ch; }
 .contact-body { display: grid; gap: clamp(24px, 3vw, 40px); justify-items: start; }
@@ -498,6 +551,7 @@ svg { display: block; }
         <a href="#arbeid" data-en="Work">Arbeid</a>
         <a href="#tjenester" data-en="Services">Tjenester</a>
         <a href="#kontakt" data-en="Contact">Kontakt</a>
+        <button type="button" class="sound" aria-pressed="false" data-en="Sound" hidden>Lyd</button>
         <div class="lang" role="group" aria-label="Språk" data-en-aria-label="Language">
           <button type="button" id="lang-no" aria-pressed="true">NO</button>
           <button type="button" id="lang-en" aria-pressed="false">EN</button>
@@ -531,6 +585,11 @@ svg { display: block; }
         <span><output id="count" for="dial">6</output> <span data-en="shapes">former</span></span>
       </div>
     </div>
+  </div>
+  <div class="beats display" aria-hidden="true">
+    <span data-en="Film and content">Film og innhold</span>
+    <span data-en="Events">Arrangement</span>
+    <span data-en="Social media">Sosiale medier</span>
   </div>
 </header>
 </div>
@@ -636,11 +695,12 @@ svg { display: block; }
           <p data-en="We take few projects at a time. Tell us what you want to make.">Vi tar få oppdrag om gangen. Fortell oss hva du vil lage.</p>
           <a class="cta" href="https://www.instagram.com/enhancemarketingno/" target="_blank" rel="noopener" data-en="Write to us on Instagram ↗">Skriv til oss på Instagram ↗</a>
         </div>
-        <svg class="contact-mark" viewBox="0 0 405 376" aria-hidden="true"><use href="#mark"/></svg>
+        <div class="contact-stage" aria-hidden="true"><svg class="contact-mark" viewBox="0 0 405 376" aria-hidden="true"><use href="#mark"/></svg><canvas id="closing"></canvas></div>
       </div>
       <footer class="foot label">
         <span>© 2026 Enhance Marketing</span>
         <span>@enhancemarketingno</span>
+<button type="button" class="sound" aria-pressed="false" data-en="Sound" hidden>Lyd</button>
         <span>Sunnmøre | Oslo</span>
       </footer>
     </div>
@@ -692,6 +752,44 @@ svg { display: block; }
     });
   });
 
+  /* ───── Sound: off until asked for, made on the spot, no audio files ───── */
+  const sound = { on: false, ctx: null };
+  const soundBtns = [...document.querySelectorAll('.sound')];
+  function hit(freq, to, len, vol, noise) {
+    if (!sound.on) return;
+    const c = sound.ctx, t = c.currentTime, g = c.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    g.connect(c.destination);
+    const o = c.createOscillator();
+    o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    o.connect(g); o.start(t); o.stop(t + len);
+    if (!noise) return;
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), ng = c.createGain();
+    n.buffer = sound.noise; f.type = 'bandpass'; f.frequency.value = noise; f.Q.value = 1.4;
+    ng.gain.setValueAtTime(vol * 1.6, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .035);
+    n.connect(f); f.connect(ng); ng.connect(c.destination); n.start(t); n.stop(t + .05);
+  }
+  const click = () => hit(420, 160, .05, .1, 3200);
+  const clunk = () => hit(150, 55, .16, .3, 1400);
+  const thump = () => hit(95, 42, .22, .28);
+  if (window.AudioContext) soundBtns.forEach(b => {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      sound.on = !sound.on;
+      if (sound.on && !sound.ctx) {
+        const c = sound.ctx = new AudioContext();
+        sound.noise = c.createBuffer(1, c.sampleRate * .05, c.sampleRate);
+        const d = sound.noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (sound.on) sound.ctx.resume();
+      soundBtns.forEach(x => x.setAttribute('aria-pressed', String(sound.on)));
+      click();
+    });
+  });
+  // Calls fn once each time a value passes a mark, in either direction.
+  function passing(mark, fn) { let was = null; return v => { const now = v > mark; if (was !== null && now !== was) fn(); was = now; }; }
+
   /* ───── Services: morph the shape ───── */
   const shape = document.getElementById('shape');
   let mech = null;   // set once the 3D mechanisms are ready
@@ -711,7 +809,9 @@ svg { display: block; }
      Drawn in 3D with three.js when WebGL is available, in flat 2D otherwise. */
   const hero = document.querySelector('.hero');
   const track = document.querySelector('.hero-track');
-  const ui = document.querySelector('.hero-ui');
+  const ui = [...document.querySelectorAll('.hero-ui > :not(.bar)')];
+  const beats = [...document.querySelectorAll('.beats span')];
+  const rowOpen = (r, sp) => smooth(.14 + .17 * r, .46 + .17 * r, sp);   // the rows open one after the other
   let canvas = document.getElementById('field');
   const slot = document.getElementById('markslot');
   const dial = document.getElementById('dial');
@@ -897,6 +997,8 @@ svg { display: block; }
     o.position.set(p.o[0] - cx, p.o[1] - cy, p.o[2]);
     return { o, p, shell: /_(front|body|back)$/.test(p.n) };
   }
+  // True on the frame where the loudspeaker cone starts to push out.
+  const beatStarts = (run, dt) => dt > 0 && Math.floor((run * 6.5 - .9) / 6.2832) !== Math.floor(((run - dt) * 6.5 - .9) / 6.2832);
   // Covers leave first, the insides follow.
   function pose(part, open, run, reach) {
     const { o, p } = part, wait = .28 * (1 - Math.min(1, Math.abs(p.ex) / 2.5));
@@ -942,6 +1044,7 @@ svg { display: block; }
       return m;
     });
     let parts = null, mats = null, run = 0;
+    const latches = [0, 1, 2].map(() => [passing(.02, clunk), passing(.4, click), passing(.7, click)]);
     const crowd = {};
     for (const type of ['q', 'h', 'b']) {
       const im = new T.InstancedMesh(slab(type, .42, 10), [face, edge], CAP);
@@ -991,10 +1094,10 @@ svg { display: block; }
 
         // Scrolling carries the mark from its slot to the middle of the screen and opens it.
         const move = smooth(.02, .4, sp), open = smooth(.14, .8, sp), rest = S.mark;
-        const big = Math.min(W * .9 / 6.9, S.vh * .86 / 5.9);
+        const big = Math.min(W * .9 / 6.9, S.vh * (W > 760 ? .8 : .7) / 5.9);
         const mark = {
           cx: rest.cx + (W / 2 - rest.cx) * move,
-          cy: rest.cy + (H - S.vh * .54 - rest.cy) * move,
+          cy: rest.cy + (H - S.vh * (W > 760 ? .56 : .58) - rest.cy) * move,
           u: rest.u + (big - rest.u) * move
         };
         aim(mark.cx, mark.cy);
@@ -1031,8 +1134,9 @@ svg { display: block; }
         const nx = clamp(((S.px * .5 + .5) * W - mark.cx) / (W * .5), -1, 1);
         const ny = clamp(((S.py * .5 + .5) * H - mark.cy) / (H * .5), -1, 1);
         const idle = reduce ? 0 : 1;
-        const ry = nx * .6 * amt + Math.sin(time * .5) * .11 * idle + S.spinY;
-        const rx = ny * .38 * amt + Math.cos(time * .37) * .05 * idle + S.spinX;
+        const calm = 1 - .75 * open;   // lean less once it is open, so the covers never turn edge-on
+        const ry = nx * .6 * amt * calm + Math.sin(time * .5) * .11 * idle + S.spinY;
+        const rx = ny * .38 * amt * calm + Math.cos(time * .37) * .05 * idle + S.spinX;
         qMark.setFromEuler(eMark.set(rx, ry, 0, 'YXZ'));
         qMark.multiply(qOpen.setFromEuler(eOpen.set(.25 * open, .88 * open, 0)));
         const lift = Math.min(1, Math.abs(rx) + Math.abs(ry)) * (1 - open);
@@ -1058,9 +1162,12 @@ svg { display: block; }
           run += dt * smooth(0, .3, open);
           mats.cover.emissiveIntensity = 1 - smooth(0, .35, open);
           for (const part of parts) {
-            part.o.visible = part.shell || open > 0;
-            pose(part, open, run, 1);
+            const o = rowOpen(part.p.b >> 1, sp);
+            part.o.visible = part.shell || o > 0;
+            pose(part, o, run, 1);
           }
+          latches.forEach((row, i) => row.forEach(f => f(rowOpen(i, sp))));
+          if (beatStarts(run, dt) && rowOpen(1, sp) > .5) thump();
         }
 
         renderer.render(scene, camera);
@@ -1124,6 +1231,7 @@ svg { display: block; }
         rig.g.scale.setScalar(smooth(0, .4, rig.amt) * 4 / rig.fit);
         rig.g.rotation.set(.24, .72 + lean * .35 + (reduce ? 0 : Math.sin(time * .4) * .08), 0);
         for (const part of rig.parts) pose(part, smooth(.15, 1, rig.amt), time, .62);
+        if (key === 'h' && goal && rig.amt > .6 && !reduce && beatStarts(time, dt)) thump();
       }
       const d = 10.4 * Math.max(1, 1.12 / camera.aspect);
       camera.position.set(-.12, 0, d); camera.lookAt(-.12, 0, 0);
@@ -1140,6 +1248,61 @@ svg { display: block; }
     return { show(key) { current = key; start(); } };
   }
 
+  /* Contact: scroll to the end and the machine puts itself back together, last cover last. */
+  function makeClosing(model) {
+    const T = THREE, cv = document.getElementById('closing'), section = document.getElementById('kontakt');
+    const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    renderer.outputEncoding = T.sRGBEncoding;
+    const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, .5, 60), mats = finishes(renderer, .42), g = new T.Group();
+    lights(scene);
+    const parts = model.map(p => { const part = makePart(p, mats, 0, 0); g.add(part.o); return part; });
+    scene.add(g);
+    const blockOpen = (b, c) => 1 - smooth(.12 + .1 * b, .47 + .1 * b, c);
+    const latches = [0, 1, 2, 3, 4, 5].map(b => passing(.004, b === 5 ? clunk : click));
+    let c = 0, seen = false, going = false, prev = 0, time = 0, tx = 0, lean = 0, first = true;
+    function size() {
+      const b = cv.getBoundingClientRect();
+      if (!b.width) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(b.width, b.height, false);
+      camera.aspect = b.width / b.height; camera.updateProjectionMatrix();
+    }
+    function tick(now) {
+      const dt = Math.min(.05, (now - prev) / 1000 || 0);
+      prev = now; time += dt;
+      // 0 when the section comes into view, 1 just before the very end of the page.
+      const vh = window.innerHeight, left = document.documentElement.scrollHeight - vh - window.scrollY;
+      const from = Math.max(1, document.documentElement.scrollHeight - vh - (section.getBoundingClientRect().top + window.scrollY - vh * .55));
+      const goal = clamp(1 - (left - 24) / Math.max(1, from - 24), 0, 1);
+      c = first ? goal : c + (goal - c) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(goal - c) < .0005) c = goal;
+      first = false;
+      lean += (tx - lean) * (1 - Math.exp(-dt * 5));
+      const turn = 1 - smooth(.1, .95, c);
+      g.rotation.set(.25 * turn + Math.cos(time * .37) * .04, .85 * turn + lean * .4 + Math.sin(time * .5) * .09, 0);
+      g.scale.setScalar(1 - .34 * turn);
+      mats.cover.emissiveIntensity = smooth(.75, 1, c);
+      for (const part of parts) {
+        const o = blockOpen(part.p.b, c);
+        part.o.visible = part.shell || o > 0;
+        pose(part, o, time, .85);
+      }
+      latches.forEach((f, b) => f(blockOpen(b, c)));
+      camera.position.set(0, 0, 12.6); camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+      going = seen;
+      if (going) requestAnimationFrame(tick);
+    }
+    document.documentElement.classList.add('has-closing');
+    size();
+    new ResizeObserver(size).observe(cv);
+    new IntersectionObserver(e => {
+      seen = e[e.length - 1].isIntersecting;
+      if (seen && !going) { going = true; prev = performance.now(); requestAnimationFrame(tick); }
+    }).observe(cv);
+    section.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tx = e.clientX / innerWidth * 2 - 1; });
+  }
+
   let R = null;
   if (window.THREE) {
     try { R = make3D(canvas); }
@@ -1153,6 +1316,7 @@ svg { display: block; }
       R.install(model);
       kick();
       try { mech = makeMech(model); } catch (e) { document.documentElement.classList.remove('has-mech'); }
+      if (!reduce) try { makeClosing(model); } catch (e) { document.documentElement.classList.remove('has-closing'); }
     }).catch(e => console.warn('3D model unavailable, keeping the plain mark.', e));
   }
 
@@ -1169,8 +1333,8 @@ svg { display: block; }
       S.p += (goal - S.p) * (1 - Math.exp(-dt * 9));
       if (Math.abs(goal - S.p) < .0005) S.p = goal;
       const shown = 1 - smooth(.02, .2, S.p);
-      ui.style.opacity = shown;
-      ui.style.visibility = shown < .02 ? 'hidden' : '';
+      ui.forEach(el => { el.style.opacity = shown; el.style.visibility = shown < .02 ? 'hidden' : ''; });
+      beats.forEach((el, i) => { const v = smooth(.26 + .17 * i, .38 + .17 * i, S.p); el.style.opacity = v; el.style.transform = `translateY(${(1 - v) * 14}px)`; });
       if (S.p > .02) S.intro = false;
       const want = Math.max(S.target, smooth(0, .16, S.p));   // scrolling always ends in quality
       S.q += (want - S.q) * (1 - Math.exp(-dt * (S.intro ? 2.4 : 7)));
